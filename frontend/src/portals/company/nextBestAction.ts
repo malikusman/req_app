@@ -37,6 +37,8 @@ export interface NextBestExtras {
   patternCount: number;
   recommendationCount: number;
   readinessScore: number;
+  /** v3.2 engagements run the management questionnaire instead of the conversation. */
+  discoveryEngine?: 'questionnaire' | 'conversation' | 'loading';
 }
 
 /**
@@ -69,7 +71,22 @@ export function nextBestAction(
   const candidates: DashboardAction[] = [];
 
   // (0) The conversation with leadership, then the proposal (Doc 08, Doc 17 §1)
-  if (status === 'KEY_PERSON_DISCOVERY' && ownConversation && !ownConversation.finished) {
+  if (status === 'KEY_PERSON_DISCOVERY' && ownConversation && extras.discoveryEngine === 'questionnaire') {
+    // Management Discovery v3.2: the questionnaire replaces the conversation.
+    candidates.push({
+      id: 'leadership',
+      eyebrow: 'Do this next',
+      title: 'Management discovery',
+      description:
+        'Short questions about you, your organization and what the assessment should cover. Type as much or as little as you like, and pause whenever you need.',
+      primaryLabel: 'Open management discovery',
+      to: '/company/leadership',
+      tone: 'attention',
+      attnTitle: 'Management discovery',
+      attnDetail: 'Questions about you, your organization and the assessment scope',
+      attnActionLabel: 'Open',
+    });
+  } else if (status === 'KEY_PERSON_DISCOVERY' && ownConversation && !ownConversation.finished) {
     const started = ownConversation.participation_status === 'STARTED' || ownConversation.participation_status === 'PAUSED';
     candidates.push(
       leadership?.available || started

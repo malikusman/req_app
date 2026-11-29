@@ -28,6 +28,9 @@ module KeyPerson
     # already started does nothing new; a finished one is left as it is.
     def start!
       raise NotAvailable unless self.class.available?(client: @client)
+      # An engagement switched to Management Discovery v3.2 runs the questionnaire
+      # instead; the two engines never run in one engagement.
+      raise NotAvailable if ManagementQuestionnaire.enabled_for?(@participant.engagement)
 
       current = @participant.with_lock do
         existing = session

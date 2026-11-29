@@ -238,6 +238,43 @@ namespace :e2e do
          "manager link /leadership/#{manager_link}"
   end
 
+  # Management Discovery v3.2, Part A, in the browser (e2e/management_questionnaire.spec.ts):
+  # a key user whose engagement was switched to the questionnaire. Its own company
+  # only; re-running starts it over.
+  desc "Seed a key user on the v3.2 management questionnaire, for e2e/management_questionnaire.spec.ts"
+  task seed_management_questionnaire: :environment do
+    abort "Refusing to run in production" if Rails.env.production?
+
+    email = ENV.fetch("E2E_MQ_EMAIL", "mq-e2e@mjadi.test")
+    password = ENV.fetch("E2E_MQ_PASSWORD", "QuestionnaireE2E123!")
+
+    company = Company.find_or_create_by!(slug: "management-questionnaire-e2e") do |c|
+      c.name = "Questionnaire E2E Co"
+      c.display_name = "Questionnaire E2E Co"
+      c.locale = "en"
+    end
+    company.subscription&.destroy!
+    company.engagements.destroy_all
+    company.update!(approval_status: "approved", portal_onboarding_completed_at: Time.current)
+
+    user = CompanyUser.find_or_initialize_by(email: email)
+    user.assign_attributes(company: company, name: "Omar Nasser", role: "company_admin", status: "active",
+                           password: password, onboarding_completed_at: Time.current, job_title: "CEO")
+    user.save!
+
+    engagement = company.engagements.create!(
+      status: "KEY_PERSON_DISCOVERY", scope_type: "COMPANY", languages: %w[en], key_user: user,
+      onboarding_submitted_at: Time.current, confidentiality_acknowledged_at: Time.current,
+      planned_departments: [{ "name" => "Procurement", "count" => 2 }], management_questionnaire_version: "3.2.0",
+      status_history: [{ "from" => nil, "to" => "KEY_PERSON_DISCOVERY", "at" => Time.current.iso8601, "reason" => "e2e seed" }]
+    )
+    # The key user's own participant row, as KeyPerson::Kickoff makes it, without its email.
+    engagement.participants.create!(company: company, participant_type: "KEY_PERSON", source: "KEY_USER",
+                                    company_user: user, name: user.name, email: user.email, role_title: "CEO")
+
+    puts "Seeded #{email} / #{password} (company ##{company.id}, engagement ##{engagement.id}, questionnaire 3.2.0)"
+  end
+
   # Stage 1 pricing in the browser (e2e/pricing.spec.ts): an engagement in
   # STAGE_1_PRICING with its quote proposed and explained (scripted P24), which
   # the demo administrator and consultant can see.

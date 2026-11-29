@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_27_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -1180,6 +1180,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
     t.index ["phone_e164"], name: "index_employees_on_phone_e164", unique: true
   end
 
+  create_table "engagement_departments", force: :cascade do |t|
+    t.bigint "company_id", null: false
+    t.bigint "engagement_id", null: false
+    t.string "name", null: false
+    t.string "normalized_name", null: false
+    t.string "parent_unit"
+    t.string "boundary_note"
+    t.string "status", default: "proposed", null: false
+    t.string "source", null: false
+    t.bigint "created_by_participant_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_engagement_departments_on_company_id"
+    t.index ["created_by_participant_id"], name: "index_engagement_departments_on_created_by_participant_id"
+    t.index ["engagement_id", "normalized_name"], name: "idx_on_engagement_id_normalized_name_5c2b4d5db2", unique: true
+    t.index ["engagement_id"], name: "index_engagement_departments_on_engagement_id"
+  end
+
   create_table "engagement_participants", force: :cascade do |t|
     t.bigint "engagement_id", null: false
     t.bigint "company_id", null: false
@@ -1239,6 +1257,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
     t.text "prefill_entity_note"
     t.datetime "prefill_finished_at"
     t.string "currency", default: "AED", null: false
+    t.string "management_questionnaire_version"
     t.index ["company_id", "status"], name: "index_engagements_on_company_id_and_status"
     t.index ["company_id"], name: "index_engagements_on_company_id"
     t.index ["confidentiality_acknowledged_by_id"], name: "index_engagements_on_confidentiality_acknowledged_by_id"
@@ -1376,6 +1395,165 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
     t.index ["conversation_session_id"], name: "index_management_discovery_contexts_on_conversation_session_id", unique: true
     t.index ["engagement_id"], name: "index_management_discovery_contexts_on_engagement_id"
     t.index ["engagement_participant_id", "version"], name: "idx_on_engagement_participant_id_version_2e610d2200", unique: true
+  end
+
+  create_table "management_discovery_profiles", force: :cascade do |t|
+    t.uuid "profile_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "company_id", null: false
+    t.bigint "engagement_id", null: false
+    t.bigint "snapshot_id", null: false
+    t.string "questionnaire_version", null: false
+    t.integer "version", default: 1, null: false
+    t.string "status", default: "pending", null: false
+    t.jsonb "payload"
+    t.string "prompt_version"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_management_discovery_profiles_on_company_id"
+    t.index ["engagement_id"], name: "index_management_discovery_profiles_on_engagement_id"
+    t.index ["profile_id"], name: "index_management_discovery_profiles_on_profile_id", unique: true
+    t.index ["reviewed_by_id"], name: "index_management_discovery_profiles_on_reviewed_by_id"
+    t.index ["snapshot_id", "version"], name: "index_management_discovery_profiles_on_snapshot_id_and_version", unique: true
+    t.index ["snapshot_id"], name: "index_management_discovery_profiles_on_snapshot_id"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'ready'::character varying, 'needs_review'::character varying, 'failed'::character varying, 'consultant_reviewed'::character varying]::text[])", name: "mdp_status"
+  end
+
+  create_table "management_questionnaire_answer_drafts", force: :cascade do |t|
+    t.bigint "session_id", null: false
+    t.string "question_id", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["session_id", "question_id"], name: "idx_mq_drafts_session_question", unique: true
+    t.index ["session_id"], name: "index_management_questionnaire_answer_drafts_on_session_id"
+  end
+
+  create_table "management_questionnaire_answers", force: :cascade do |t|
+    t.uuid "answer_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "session_id", null: false
+    t.bigint "company_id", null: false
+    t.bigint "engagement_id", null: false
+    t.bigint "engagement_participant_id", null: false
+    t.string "question_id", null: false
+    t.integer "revision", null: false
+    t.string "questionnaire_version", null: false
+    t.string "scope_mode"
+    t.text "scope_ids", default: [], null: false, array: true
+    t.string "variant", null: false
+    t.string "status", null: false
+    t.string "language", null: false
+    t.text "input_channels", default: [], null: false, array: true
+    t.text "raw_answer"
+    t.text "selected_option_ids", default: [], null: false, array: true
+    t.jsonb "selected_option_labels", default: {}, null: false
+    t.jsonb "other_text_by_option", default: {}, null: false
+    t.jsonb "structured_input_values", default: {}, null: false
+    t.jsonb "fields", default: {}, null: false
+    t.jsonb "field_evidence", default: [], null: false
+    t.text "conflict_ids", default: [], null: false, array: true
+    t.boolean "clarification_used", default: false, null: false
+    t.string "extraction_status", default: "not_run", null: false
+    t.string "client_request_id", null: false
+    t.bigint "superseded_by_id"
+    t.datetime "saved_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["answer_id"], name: "index_management_questionnaire_answers_on_answer_id", unique: true
+    t.index ["company_id"], name: "index_management_questionnaire_answers_on_company_id"
+    t.index ["engagement_id"], name: "index_management_questionnaire_answers_on_engagement_id"
+    t.index ["engagement_participant_id"], name: "idx_on_engagement_participant_id_f0863e97cb"
+    t.index ["session_id", "client_request_id"], name: "idx_mq_answers_idempotency", unique: true
+    t.index ["session_id", "question_id", "revision"], name: "idx_mq_answers_session_question_revision", unique: true
+    t.index ["session_id"], name: "index_management_questionnaire_answers_on_session_id"
+    t.index ["superseded_by_id"], name: "index_management_questionnaire_answers_on_superseded_by_id"
+    t.check_constraint "extraction_status::text = ANY (ARRAY['not_run'::character varying, 'pending'::character varying, 'extracted'::character varying, 'failed'::character varying, 'needs_review'::character varying]::text[])", name: "mq_answers_extraction_status"
+    t.check_constraint "status::text = ANY (ARRAY['answered'::character varying, 'partial'::character varying, 'unknown'::character varying, 'not_applicable'::character varying, 'skipped'::character varying]::text[])", name: "mq_answers_status"
+  end
+
+  create_table "management_questionnaire_registry_entries", force: :cascade do |t|
+    t.bigint "session_id", null: false
+    t.string "registry", null: false
+    t.string "ref_id", null: false
+    t.string "kind", null: false
+    t.string "name", null: false
+    t.string "option_id"
+    t.string "source_question_id", null: false
+    t.uuid "source_answer_id", null: false
+    t.string "source_path", null: false
+    t.text "scope_ids", default: [], null: false, array: true
+    t.string "status", default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["session_id", "ref_id"], name: "idx_mq_registry_session_ref", unique: true
+    t.index ["session_id", "registry", "status"], name: "idx_mq_registry_session_registry"
+    t.index ["session_id"], name: "index_management_questionnaire_registry_entries_on_session_id"
+  end
+
+  create_table "management_questionnaire_sessions", force: :cascade do |t|
+    t.bigint "company_id", null: false
+    t.bigint "engagement_id", null: false
+    t.bigint "engagement_participant_id", null: false
+    t.string "questionnaire_id", null: false
+    t.string "questionnaire_version", null: false
+    t.integer "revision", default: 1, null: false
+    t.bigint "parent_session_id"
+    t.string "state", default: "A_IN_PROGRESS", null: false
+    t.string "cursor_question_id", default: "A01", null: false
+    t.datetime "paused_at"
+    t.string "language", default: "en", null: false
+    t.string "scope_mode"
+    t.text "scope_ids", default: [], null: false, array: true
+    t.jsonb "scope_departments", default: [], null: false
+    t.string "variant", default: "COMMON", null: false
+    t.string "scope_status", default: "unconfirmed", null: false
+    t.string "awaiting_reason"
+    t.jsonb "assigned_boundary", default: {}, null: false
+    t.string "authority_status", default: "not_required", null: false
+    t.jsonb "authority_request", default: {}, null: false
+    t.string "authority_decided_by_type"
+    t.bigint "authority_decided_by_id"
+    t.datetime "authority_decided_at"
+    t.text "authority_reason"
+    t.jsonb "clarification_counts", default: {}, null: false
+    t.jsonb "state_history", default: [], null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "started_at"
+    t.datetime "last_activity_at"
+    t.datetime "completed_at"
+    t.datetime "superseded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_management_questionnaire_sessions_on_company_id"
+    t.index ["engagement_id"], name: "index_management_questionnaire_sessions_on_engagement_id"
+    t.index ["engagement_participant_id", "revision"], name: "idx_mq_sessions_participant_revision", unique: true
+    t.index ["engagement_participant_id"], name: "idx_mq_sessions_one_open_per_participant", unique: true, where: "((state)::text <> 'SUPERSEDED'::text)"
+    t.index ["engagement_participant_id"], name: "idx_on_engagement_participant_id_3886f86188"
+    t.index ["parent_session_id"], name: "index_management_questionnaire_sessions_on_parent_session_id"
+    t.check_constraint "authority_status::text = ANY (ARRAY['not_required'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "mq_sessions_authority_status"
+    t.check_constraint "state::text = ANY (ARRAY['A_IN_PROGRESS'::character varying, 'AWAITING_SCOPE'::character varying, 'B_IN_PROGRESS'::character varying, 'AB_COMPLETE'::character varying, 'SUPERSEDED'::character varying]::text[])", name: "mq_sessions_state"
+  end
+
+  create_table "management_questionnaire_snapshots", force: :cascade do |t|
+    t.uuid "snapshot_id", default: -> { "gen_random_uuid()" }, null: false
+    t.bigint "session_id", null: false
+    t.bigint "company_id", null: false
+    t.bigint "engagement_id", null: false
+    t.bigint "engagement_participant_id", null: false
+    t.string "questionnaire_version", null: false
+    t.string "scope_mode", null: false
+    t.text "scope_ids", default: [], null: false, array: true
+    t.string "variant", null: false
+    t.jsonb "answer_ids", default: {}, null: false
+    t.jsonb "payload", default: {}, null: false
+    t.string "checksum", null: false
+    t.datetime "created_at", null: false
+    t.index ["company_id"], name: "index_management_questionnaire_snapshots_on_company_id"
+    t.index ["engagement_id"], name: "index_management_questionnaire_snapshots_on_engagement_id"
+    t.index ["engagement_participant_id"], name: "idx_on_engagement_participant_id_fd466b687f"
+    t.index ["session_id"], name: "index_management_questionnaire_snapshots_on_session_id", unique: true
+    t.index ["snapshot_id"], name: "index_management_questionnaire_snapshots_on_snapshot_id", unique: true
   end
 
   create_table "management_validations", force: :cascade do |t|
@@ -2413,6 +2591,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
   add_foreign_key "employee_web_sessions", "employees"
   add_foreign_key "employees", "companies"
   add_foreign_key "employees", "company_users", column: "invited_by_company_user_id"
+  add_foreign_key "engagement_departments", "companies"
+  add_foreign_key "engagement_departments", "engagement_participants", column: "created_by_participant_id"
+  add_foreign_key "engagement_departments", "engagements"
   add_foreign_key "engagement_participants", "companies"
   add_foreign_key "engagement_participants", "company_users"
   add_foreign_key "engagement_participants", "employees"
@@ -2436,6 +2617,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_21_100000) do
   add_foreign_key "management_discovery_contexts", "conversation_sessions"
   add_foreign_key "management_discovery_contexts", "engagement_participants"
   add_foreign_key "management_discovery_contexts", "engagements"
+  add_foreign_key "management_discovery_profiles", "companies"
+  add_foreign_key "management_discovery_profiles", "consultant_users", column: "reviewed_by_id"
+  add_foreign_key "management_discovery_profiles", "engagements"
+  add_foreign_key "management_discovery_profiles", "management_questionnaire_snapshots", column: "snapshot_id"
+  add_foreign_key "management_questionnaire_answer_drafts", "management_questionnaire_sessions", column: "session_id"
+  add_foreign_key "management_questionnaire_answers", "companies"
+  add_foreign_key "management_questionnaire_answers", "engagement_participants"
+  add_foreign_key "management_questionnaire_answers", "engagements"
+  add_foreign_key "management_questionnaire_answers", "management_questionnaire_answers", column: "superseded_by_id"
+  add_foreign_key "management_questionnaire_answers", "management_questionnaire_sessions", column: "session_id"
+  add_foreign_key "management_questionnaire_registry_entries", "management_questionnaire_sessions", column: "session_id"
+  add_foreign_key "management_questionnaire_sessions", "companies"
+  add_foreign_key "management_questionnaire_sessions", "engagement_participants"
+  add_foreign_key "management_questionnaire_sessions", "engagements"
+  add_foreign_key "management_questionnaire_sessions", "management_questionnaire_sessions", column: "parent_session_id"
+  add_foreign_key "management_questionnaire_snapshots", "companies"
+  add_foreign_key "management_questionnaire_snapshots", "engagement_participants"
+  add_foreign_key "management_questionnaire_snapshots", "engagements"
+  add_foreign_key "management_questionnaire_snapshots", "management_questionnaire_sessions", column: "session_id"
   add_foreign_key "management_validations", "companies"
   add_foreign_key "management_validations", "engagements"
   add_foreign_key "management_validations", "strategic_findings"

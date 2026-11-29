@@ -30,6 +30,7 @@ import {
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { nextBestAction, type DashboardAction, type DashboardActionId } from './nextBestAction';
+import { useDiscoveryEngine } from './useDiscoveryEngine';
 
 function iconFor(id: DashboardActionId): ReactNode {
   switch (id) {
@@ -99,6 +100,7 @@ function StatusChip({ tone, label }: { tone: 'ready' | 'progress' | 'setup'; lab
 
 export function CompanyDashboard() {
   const token = useCompanyToken();
+  const discoveryEngine = useDiscoveryEngine(token);
   const { session } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState<CompanyDashboardPayload | null>(null);
@@ -196,6 +198,7 @@ export function CompanyDashboard() {
     patternCount,
     recommendationCount,
     readinessScore: score,
+    discoveryEngine,
   });
 
   const processingHero: DashboardAction = {
@@ -223,8 +226,12 @@ export function CompanyDashboard() {
     ...(data.leadership?.own
       ? [
           {
-            label: 'Leadership',
-            sublabel: data.leadership.own.finished ? 'done' : 'your conversation',
+            label: discoveryEngine === 'questionnaire' ? 'Management discovery' : 'Leadership',
+            sublabel: data.leadership.own.finished
+              ? 'done'
+              : discoveryEngine === 'questionnaire'
+                ? 'your questions'
+                : 'your conversation',
             status: data.leadership.own.finished ? ('done' as const) : ('now' as const),
           },
         ]

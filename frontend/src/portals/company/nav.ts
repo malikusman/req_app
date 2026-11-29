@@ -25,6 +25,8 @@ export interface CompanyNavOpts {
   leadership?: { finished: boolean } | null;
   /** The Stage 1 proposal: shown once one has been sent; 'To do' while it waits on this user. */
   proposal?: { waitingOnYou: boolean } | null;
+  /** What the leadership stage is called: v3.2 engagements say "Management discovery". */
+  leadershipLabel?: string;
 }
 
 /**
@@ -33,13 +35,14 @@ export interface CompanyNavOpts {
  */
 export function companyNavItems(opts: CompanyNavOpts = {}): SidebarItem[] {
   const { profileSubmitted, reportVersion, consultantQuestions, leadership, proposal } = opts;
+  const leadershipLabel = opts.leadershipLabel ?? 'Leadership conversation';
 
   const items: SidebarItem[] = [
     { to: '/company/dashboard', label: 'Home', icon: LayoutDashboard },
 
     { to: '/company/onboarding', label: 'Company profile', icon: UserCircle, section: 'Set up' },
     ...(leadership
-      ? [{ to: '/company/leadership', label: 'Leadership conversation', icon: MessagesSquare, section: 'Set up' }]
+      ? [{ to: '/company/leadership', label: leadershipLabel, icon: MessagesSquare, section: 'Set up' }]
       : []),
     ...(proposal ? [{ to: '/company/proposal', label: 'Proposal', icon: FileSignature, section: 'Set up' }] : []),
     { to: '/company/documents', label: 'Documents', icon: FileText, section: 'Set up' },

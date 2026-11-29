@@ -37,8 +37,8 @@ const titles: Record<string, string> = {
   '/consultant/followups': 'Inbox',
 };
 
-function resolveTitle(pathname: string, fallback: string): string {
-  const exact = titles[pathname];
+function resolveTitle(pathname: string, fallback: string, overrides?: Record<string, string>): string {
+  const exact = overrides?.[pathname] ?? titles[pathname];
   if (exact) return exact;
 
   if (pathname.includes('/consultant/companies/') && pathname.includes('/reports/') && pathname.endsWith('/review')) {
@@ -72,9 +72,10 @@ function resolveTitle(pathname: string, fallback: string): string {
   return fallback;
 }
 
-export function usePageMeta(fallback = 'Mjadi') {
+/** `overrides` replaces the title of particular paths (e.g. the v3.2 leadership page). */
+export function usePageMeta(fallback = 'Mjadi', overrides?: Record<string, string>) {
   const { pathname } = useLocation();
-  const title = resolveTitle(pathname, fallback);
+  const title = resolveTitle(pathname, fallback, overrides);
 
   useEffect(() => {
     document.title = title === 'Mjadi' ? 'Mjadi' : `${title} · Mjadi`;

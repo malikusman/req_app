@@ -275,6 +275,19 @@ Rails.application.routes.draw do
           post "people/dismiss", action: :dismiss_person
           post "documents", action: :upload
         end
+        # Management Discovery v3.2, for engagements switched to it
+        # (docs/MANAGEMENT_DISCOVERY_V32_ARCHITECTURE.md).
+        scope "management_questionnaire", controller: "management_questionnaire", as: "management_questionnaire" do
+          get "", action: :show
+          post "start"
+          put "draft"
+          post "answers", action: :commit
+          get "answers/:question_id/revisions", action: :revisions
+          post "back"
+          post "navigate"
+          post "pause"
+          post "resume"
+        end
         resources :onboarding_participants, path: "onboarding/participants", only: %i[index create update destroy]
         resources :onboarding_prefill_candidates, path: "onboarding/prefill_candidates", only: [] do
           member do

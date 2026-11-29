@@ -8,6 +8,11 @@ class Engagement < ApplicationRecord
   belongs_to :key_user, class_name: "CompanyUser", optional: true
   belongs_to :lead_consultant, class_name: "ConsultantUser", optional: true
   belongs_to :confidentiality_acknowledged_by, class_name: "CompanyUser", optional: true
+  # Management Discovery v3.2. Declared before participants, so they are removed
+  # first when an engagement is: they point at participants.
+  has_many :management_questionnaire_sessions, -> { order(revision: :desc) },
+           class_name: "ManagementQuestionnaire::Session", dependent: :destroy
+  has_many :engagement_departments, dependent: :destroy
   has_many :participants, class_name: "EngagementParticipant", dependent: :destroy
   has_many :prefill_candidates, dependent: :destroy
   has_many :conversation_sessions, dependent: :destroy

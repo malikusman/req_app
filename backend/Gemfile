@@ -21,6 +21,8 @@ gem "pdf-reader"
 gem "rubyzip", "~> 2.3"
 gem "stripe", "~> 12.0"
 gem "pundit", "~> 2.3"
+# JSON Schema (Draft 2020-12) for the Management Discovery v3.2 answer and profile contracts.
+gem "json_schemer", "~> 2.3"
 
 group :development, :test do
   gem "debug", platforms: %i[ mri mswin mswin64 mingw x64_mingw ]

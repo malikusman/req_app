@@ -7,12 +7,17 @@ import { companyNavItems } from './nav';
 import { NotificationBell } from '../../components/NotificationBell';
 import { ImpersonationBanner } from '../../components/ImpersonationBanner';
 import { usePageMeta } from '../../lib/usePageMeta';
+import { MANAGEMENT_DISCOVERY_LABEL } from '../../lib/managementQuestionnaire';
+import { useDiscoveryEngine } from './useDiscoveryEngine';
 
 export function CompanyLayout() {
   const { session, setSession, logout } = useAuth();
   const token = useCompanyToken();
   const navigate = useNavigate();
-  usePageMeta('Company');
+  // v3.2 engagements call the leadership stage "Management discovery"; KeyPerson keeps its names.
+  const engine = useDiscoveryEngine(token);
+  const v32 = engine === 'questionnaire';
+  usePageMeta('Company', v32 ? { '/company/leadership': MANAGEMENT_DISCOVERY_LABEL } : undefined);
   const [integrations, setIntegrations] = useState<CompanyDashboardPayload['integrations']>();
   const [navCounts, setNavCounts] = useState<{
     profileSubmitted?: boolean;
@@ -54,7 +59,10 @@ export function CompanyLayout() {
       .catch(() => undefined);
   }, [token]);
 
-  const nav = useMemo(() => companyNavItems(navCounts), [navCounts]);
+  const nav = useMemo(
+    () => companyNavItems({ ...navCounts, leadershipLabel: v32 ? MANAGEMENT_DISCOVERY_LABEL : undefined }),
+    [navCounts, v32]
+  );
 
 
   const integrationWarnings = useMemo(() => {
